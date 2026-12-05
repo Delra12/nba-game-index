@@ -28,7 +28,9 @@ async function render(){
  details.append(element("strong",away.team.shortDisplayName+" at "+home.team.shortDisplayName));
  const score=t=>t.score?.displayValue??t.score?.value??t.score;
  if(competition.status?.type?.completed)details.append(element("small","Final � "+score(away)+" - "+score(home)));
- link.href="https://polymarket.us/event/nba-"+codes[away.team.id-1]+"-"+codes[home.team.id-1]+"-"+dateET.format(date);link.target="_blank";link.rel="noopener";
+ const gameSlug=["nba",codes[away.team.id-1],codes[home.team.id-1],dateET.format(date)].join("-");
+ const marketSlug=gameSlug==="nba-ind-atl-2026-12-02"?"nba-ind-atl-2026-12-03":gameSlug;
+ link.href="https://polymarket.us/sports/nba/"+marketSlug;link.target="_blank";link.rel="noopener";
  row.append(element("time",displayDate.format(date)),details,link);games.append(row);
  }
  if(!games.childElementCount)games.textContent="No games in this view.";
