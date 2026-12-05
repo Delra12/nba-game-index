@@ -1,0 +1,28 @@
+name: Refresh NBA market links
+on:
+  push:
+    branches: [master]
+    paths: ['scripts/refresh_markets.py', '.github/workflows/market-index.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '27 10 * * *'
+permissions:
+  contents: write
+concurrency: refresh-market-catalog
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: published
+      - run: python3 scripts/refresh_markets.py
+      - working-directory: published
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add markets.json
+          git diff --cached --quiet || (git commit -m "Refresh Polymarket US catalog" && git push)
