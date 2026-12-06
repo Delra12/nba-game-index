@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Celtics lead alert</title><style>*{box-sizing:border-box}body{margin:0;background:#0c1522;color:#ecf1f6;font:16px/1.5 system-ui}main{max-width:560px;margin:8vh auto;padding:24px}h1{letter-spacing:-.05em;font-size:40px;margin:16px 0 0}button,input{font:inherit;padding:10px;border-radius:8px;border:1px solid #435669}button{background:#a8ead6;color:#102c26;font-weight:700;cursor:pointer}input{width:70px}p{color:#bdcdda}output{display:block;margin:18px 0;padding:16px;border-radius:8px;background:#1c3040}a{color:#a8ead6}</style><main><a href="./?team=2">NBA Game Index</a><h1>Celtics lead alert</h1><p>Boston at Detroit · December 5, 2026</p><label>Alert at a Boston lead of <input id="limit" type="number" min="1" max="99" value="7"> points</label><p><button id="toggle">Start alert</button></p><output aria-live="polite">Ready. Keep this tab open and your device awake for sound.</output></main><script>
+const output=document.querySelector("output"),button=document.querySelector("button"),limit=document.querySelector("input");
+let run=0,active=false,sound,espnId;
+function stop(){run++;active=false;button.textContent="Start alert";limit.disabled=false}
+async function json(url){const response=await fetch(url,{cache:"no-store",signal:AbortSignal.timeout(6500)});if(!response.ok)throw Error();return response.json()}
+async function nba(){
+ const data=await json("https://cdn.nba.com/static/json/liveData/playbyplay/playbyplay_0022601201.json");
+ const actions=data.game.actions;
+ if(!actions.length)throw Error();
+ return {scores:actions.filter(p=>p.scoreAway!==""&&p.scoreHome!==""&&p.scoreAway!=null&&p.scoreHome!=null).map(p=>[+p.scoreAway,+p.scoreHome]),final:actions.some(p=>p.actionType==="game"&&p.subType==="end")};
+}
+async function espn(){
+ const base="https://site.api.espn.com/apis/site/v2/sports/basketball/nba/";
+ if(!espnId){
+ const board=await json(base+"scoreboard?dates=20261205");
+ const event=board.events.find(e=>e.competitions[0].competitors.some(c=>c.team.abbreviation==="BOS")&&e.competitions[0].competitors.some(c=>c.team.abbreviation==="DET"));
+ espnId=event.id;
+ }
+ const data=await json(base+"summary?event="+espnId);
+ const comp=data.header.competitions[0],side=which=>comp.competitors.find(c=>c.homeAway===which);
+ const scores=(data.plays||[]).filter(p=>p.awayScore!=null&&p.homeScore!=null).map(p=>[+p.awayScore,+p.homeScore]);
+ scores.push([+side("away").score,+side("home").score]);
+ return {scores,final:comp.status.type.completed};
+}
+function ring(){
+ if(!sound)return;
+ for(const at of [0,.4,.8]){const tone=sound.createOscillator(),vol=sound.createGain(),time=sound.currentTime+at;tone.frequency.value=740;vol.gain.setValueAtTime(.15,time);vol.gain.exponentialRampToValueAtTime(.001,time+.3);tone.connect(vol);vol.connect(sound.destination);tone.start(time);tone.stop(time+.32)}
+}
+async function check(id,threshold){
+ const checked=await Promise.allSettled([nba(),espn()]);
+ if(id!==run)return;
+ const feeds=checked.filter(r=>r.status==="fulfilled").map(r=>r.value);
+ const scores=feeds.flatMap(f=>f.scores).filter(p=>p.every(Number.isFinite));
+ const hit=scores.find(([bos,det])=>bos-det>=threshold);
+ if(hit){const msg="Boston reached a "+(hit[0]-hit[1])+"-point lead, "+hit[0]+"–"+hit[1]+".";stop();output.textContent=msg;document.title=msg;ring();if(window.Notification?.permission==="granted"){try{new Notification(msg)}catch{}}return}
+ if(feeds.some(f=>f.final)&&scores.length){stop();output.textContent="Game finished. No qualifying lead found in the available scores.";return}
+ output.textContent=scores.length?"Watching for Boston +"+threshold+". Last check "+new Date().toLocaleTimeString()+".":"Score feeds unavailable. Retrying automatically.";
+ setTimeout(()=>{if(id===run)check(id,threshold)},15000);
+}
+button.onclick=()=>{if(active){stop();output.textContent="Alert stopped.";return}if(!limit.reportValidity()||!Number.isInteger(limit.valueAsNumber))return;
+ active=true;limit.disabled=true;button.textContent="Stop alert";output.textContent="Checking play-by-play…";
+ try{sound=sound||new AudioContext();sound.resume().catch(()=>{})}catch{}
+ if(window.Notification?.permission==="default"){try{Notification.requestPermission().catch(()=>{})}catch{}}
+ check(++run,limit.valueAsNumber)};
+</script></html>
