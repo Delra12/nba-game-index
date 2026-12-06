@@ -6,13 +6,9 @@ from zoneinfo import ZoneInfo
 
 today = datetime.now(ZoneInfo('America/New_York')).date()
 year = today.year if today.month >= 10 else today.year - 1
-start = today.replace(year=year, month=10, day=1)
-end = today.replace(year=year + 1, month=6, day=30)
 games = {}
-while start <= end:
-    last = min(start + timedelta(days=6), end)
-    dates = f'{start:%Y%m%d}-{last:%Y%m%d}'
-    url = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?limit=200&dates=' + dates
+for team in range(1, 31):
+    url = f'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/{team}/schedule?season={year + 1}&seasontype=2'
     with urllib.request.urlopen(url, timeout=45) as response:
         events = json.load(response)['events']
     for event in events:
@@ -24,11 +20,10 @@ while start <= end:
         if any(team not in range(1, 31) for team in ids):
             continue
         final = contest['status']['type']['completed']
-        scores = [int(sides[role]['score']) if final else None for role in ('away', 'home')]
+        scores = [int(float(sides[role]['score']['value'] if isinstance(sides[role]['score'], dict) else sides[role]['score'])) if final else None for role in ('away', 'home')]
         if final and scores[0] == scores[1]:
             raise ValueError('Invalid final for ' + event['id'])
         games[event['id']] = [*ids, event['date'], *scores]
-    start = last + timedelta(days=1)
 rows = sorted(games.values(), key=lambda row: row[2])
 season = str(year)
 if len(rows) < 1000:
