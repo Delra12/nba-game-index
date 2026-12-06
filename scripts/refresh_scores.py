@@ -12,10 +12,10 @@ for team in range(1, 31):
     with urllib.request.urlopen(url, timeout=45) as response:
         events = json.load(response)['events']
     for event in events:
-        if event['season']['type'] not in (2, 3):
-            continue
         contest = event['competitions'][0]
         sides = {team['homeAway']: team for team in contest['competitors']}
+        if not all(sides.get(role, {}).get('team', {}).get('id') for role in ('away', 'home')):
+            continue
         ids = [int(sides[role]['team']['id']) for role in ('away', 'home')]
         if any(team not in range(1, 31) for team in ids):
             continue
