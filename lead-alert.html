@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NBA lead alerts</title><style>
 *{box-sizing:border-box}body{margin:0;background:#0c1522;color:#ecf1f6;font:16px/1.5 system-ui}main{max-width:640px;margin:4vh auto;padding:20px}h1{font-size:clamp(36px,7vw,54px);letter-spacing:-.055em;margin:16px 0}fieldset{border:1px solid #34485b;border-radius:14px;background:#152537;padding:20px;display:grid;gap:16px}label{display:grid;gap:4px;font-weight:600}select,input,button{font:inherit;border:1px solid #496074;border-radius:8px;padding:9px;color:#edf6fa;background:#102030;min-width:0;width:100%}.pair{display:grid;grid-template-columns:2fr 1fr;gap:12px}button,a{cursor:pointer}button{background:#a8ead6;color:#102c26;font-weight:700;margin-top:12px}button:disabled{opacity:.5}a{color:#a8ead6}output{display:block;margin:14px 0;padding:14px;border-left:3px solid #8adaca;background:#1c3040}small{color:#bdcdda}.check{display:flex;align-items:center;gap:8px}.check input{width:auto}
-</style><main><a href="./">NBA Game Index</a><h1>Lead alerts</h1><fieldset id="settings"><label>Game date (Eastern)<input id="day" type="date"></label><label>Game<select id="game"></select></label><div class="pair"><label>Team to watch<select id="team"></select></label><label>Lead (points)<input id="limit" type="number" min="1" max="99" value="7" required></label></div><label>Trigger<select id="mode"><option value="history">Any time in the game, including earlier plays</option><option value="live">Current lead at each check, starting now</option></select></label><label class="check"><input id="audio" type="checkbox" checked> Play a sound</label><label class="check"><input id="notify" type="checkbox"> Desktop notification</label></fieldset><button id="toggle" disabled>Start alert</button><button id="retry" hidden>Retry game list</button><output aria-live="polite"></output><small>Keep this tab open and your device awake. Scores refresh about every 15 seconds.</small></main><script>
+#margin{margin-top:16px;color:#adf0db;font-weight:750;font-size:1.45rem}#margin small{display:block;color:#bdcdda;font-size:.9rem;font-weight:500}</style><main><a href="./">NBA Game Index</a><h1>Lead alerts</h1><fieldset id="settings"><label>Game date (Eastern)<input id="day" type="date"></label><label>Game<select id="game"></select></label><div class="pair"><label>Team to watch<select id="team"></select></label><label>Lead (points)<input id="limit" type="number" min="1" max="99" value="7" required></label></div><label>Trigger<select id="mode"><option value="history">Any time in the game, including earlier plays</option><option value="live">Current lead at each check, starting now</option></select></label><label class="check"><input id="audio" type="checkbox" checked> Play a sound</label><label class="check"><input id="notify" type="checkbox"> Desktop notification</label></fieldset><button id="toggle" disabled>Start alert</button><button id="retry" hidden>Retry game list</button><div id="margin" hidden></div><output aria-live="polite"></output><small>Keep this tab open and your device awake. Scores refresh about every 15 seconds.</small></main><script>
 const $=id=>document.getElementById(id),output=document.querySelector("output");
 const base="https://site.api.espn.com/apis/site/v2/sports/basketball/nba/";
 const nbaBase="https://cdn.nba.com/static/json/liveData/";
@@ -15,6 +15,7 @@ function ring(){
 }
 
 function chooseGame(){
+ $("margin").hidden=true;
  const game=games[Number($("game").value)];
  $("team").replaceChildren();
  if(game)game.teams.forEach((name,i)=>$("team").add(new Option(name,i)));
@@ -60,11 +61,21 @@ async function check(id,game,side,points){
  const results=await Promise.allSettled(calls);if(generation!==id)return;
  const feeds=results.filter(r=>r.status==="fulfilled").map(r=>r.value);
  const latest=feeds.find(f=>f.last)?.last;
+ if(latest){
+   const difference=latest[0]-latest[1];
+   const final=feeds.some(feed=>feed.final);
+   const leader=game.teams[difference>0?0:1];
+   const label=difference===0?"Tied":leader+(final?" won by ":" up by ")+Math.abs(difference);
+   const score=document.createElement("small");
+   score.textContent=(final?"Final":"Last reported score")+" · "+game.teams[0]+" "+latest[0]+" – "+game.teams[1]+" "+latest[1];
+   $("margin").replaceChildren(label,score);
+   $("margin").hidden=false;
+ }
  const options=$("mode").value==="live"?[latest]:feeds.flatMap(f=>[...f.scores,f.last]);
  const hit=options.find(s=>s&&s[side]-s[1-side]>=points);
  if(hit){stop();const msg=game.teams[side]+" reached a "+(hit[side]-hit[1-side])+"-point lead ("+hit[side]+"–"+hit[1-side]+").";output.textContent=msg;document.title=msg;if($("audio").checked)ring();if($("notify").checked&&window.Notification?.permission==="granted"){try{new Notification(msg)}catch{}}return}
  if(feeds.some(f=>f.final)){stop();output.textContent="Game finished. No qualifying lead detected in the selected mode.";return}
- output.textContent=latest?game.teams[0]+" "+latest[0]+" · "+game.teams[1]+" "+latest[1]+". Watching for "+game.teams[side]+" +"+points+".":"Waiting for score data. Retrying automatically.";
+ output.textContent=latest?"Watching for "+game.teams[side]+" +"+points+".":"Waiting for score data. Retrying automatically.";
  setTimeout(()=>{if(generation===id)check(id,game,side,points)},15000)
 }
 $("toggle").onclick=()=>{if(active){stop();output.textContent="Alert stopped.";return}
