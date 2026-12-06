@@ -23,7 +23,7 @@ for team in range(1, 31):
         scores = [int(float(sides[role]['score']['value'] if isinstance(sides[role]['score'], dict) else sides[role]['score'])) if final else None for role in ('away', 'home')]
         if final and scores[0] == scores[1]:
             raise ValueError('Invalid final for ' + event['id'])
-        games[event['id']] = [*ids, event['date'], *scores]
+        games[event['id']] = [*ids, event['date'], *scores, event['id']]
 rows = sorted(games.values(), key=lambda row: row[2])
 season = str(year)
 if len(rows) < 1000:
