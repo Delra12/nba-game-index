@@ -77,7 +77,8 @@ async function render(){
      const won=winner.team.id===Number(teamId);
      const result=element("div","");
      result.className="result";
-     const badge=element("b",won?"WIN":"LOSS");
+     const margin=Math.abs(awayPoints-homePoints);
+     const badge=element("b",(won?"WIN +":"LOSS −")+margin);
      badge.className=won?"win":"loss";
      result.append(badge,element("strong",winner.team.shortDisplayName+" beat "+loser.team.shortDisplayName+", "+winner.score+"–"+loser.score));
      details.replaceChildren(result,element("small",away.team.shortDisplayName+" at "+home.team.shortDisplayName+" · Final"));
