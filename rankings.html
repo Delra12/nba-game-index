@@ -147,7 +147,14 @@ $('results').onclick=e=>{
 };
 (async()=>{
  try{
-  data=await (await fetch('season-scores.json',{cache:'no-cache'})).json();
+  for(const url of ['https://raw.githubusercontent.com/Delra12/nba-game-index/master/season-scores.json','season-scores.json']){
+   try{
+    const response=await fetch(url,{cache:'no-cache',signal:AbortSignal.timeout(8000)});
+    if(!response.ok)continue;
+    data=await response.json();
+    if(data?.lines)break;
+   }catch{}
+  }
   if(!data.lines)throw Error();
   finals=data.games.filter(r=>r[3]!=null&&r[4]!=null&&!data.lines[r[5]]?.exclude).sort((a,b)=>Date.parse(a[2])-Date.parse(b[2]));
   $('season').textContent=data.season+'–'+String(+data.season+1).slice(-2)+' • REGULAR SEASON';
