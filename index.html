@@ -115,6 +115,13 @@ async function render(){
    const stats=element("a",started?"Box score":"Game preview");
    stats.href="https://www.espn.com/nba/"+(started?"boxscore":"game")+"/_/gameId/"+event.espnId;
    stats.target="_blank";stats.rel="noopener";
+   if(!competition.status.type.completed){
+     const alarm=element("a","Lead alert");
+     const side=!byDate&&Number(teamId)===home.team.id?"home":"away";
+     alarm.href="lead-alert.html?date="+dateET.format(date)+"&event="+event.espnId+"&side="+side;
+     alarm.target="_blank";alarm.rel="noopener";
+     links.append(alarm);
+   }
    links.append(stats);
  }
  links.append(link);
