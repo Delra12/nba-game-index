@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Win rankings · NBA Game Index</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:#0c1522;color:#ecf1f6;font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1050px;margin:auto;padding:20px 14px 60px}
+a{color:#a4ecdb;text-underline-offset:3px}nav,.flex{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+nav{margin-bottom:20px}nav a{text-decoration:none;font-weight:600}
+header{background:linear-gradient(115deg,#193e50,#152739 70%,#3d3029);border:1px solid #34536a;border-radius:17px;padding:clamp(16px,3vw,30px)}
+h1,h2,p{margin:0}h1{font-size:clamp(32px,5vw,52px);letter-spacing:-.055em;line-height:1.2;margin:4px 0 10px}h2{font-size:19px;letter-spacing:-.03em}
+small,label,.hint,summary{color:#b5c8d8;font-size:13px}strong{color:#a4ecdb;font-size:12px;letter-spacing:.11em}
+button,select{color:inherit;background:#17293c;border:1px solid #385269;border-radius:9px;padding:10px;font:inherit;cursor:pointer}
+button:hover,select:hover,summary:hover{border-color:#8fdaca;color:#fff}
+#bands{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 10px}
+#bands button{font-size:14px;font-weight:600;flex:1 1 17%}
+button[aria-pressed=true]{background:#b8f0e0;color:#102f2b}
+form{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+select{display:block;width:100%;margin-top:4px;color:#edf6fa;font-size:14px}
+label{min-width:0}
+#aggregate{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:#162a3c;padding:16px;border-radius:12px;margin:18px 0}
+#aggregate b{display:block;font-size:clamp(19px,3vw,28px);letter-spacing:-.035em}
+.pos{color:#89e6c2}.neg{color:#ffaba9}.muted{color:#b2c6d6}
+table{width:100%;border-collapse:collapse;text-align:right;background:#132133;margin:9px 0 16px}
+td,th{padding:12px 10px;border-bottom:1px solid #2a4054}th{font-size:12px;color:#b9cbda;background:#1a3044;position:sticky;top:0;z-index:1}
+th:first-child,td:first-child{text-align:left}
+tr[data-team]{cursor:pointer}tr[data-team]:hover,tr.active{background:#20384c}
+td button{border:0;background:none;font-weight:700;padding:2px 0;text-align:left}
+.rank{display:inline-block;width:28px;color:#9bb3c6;font-weight:400;font-size:13px}
+.short{display:none}.split td{background:#101c2b;text-align:left;padding:16px}
+.log{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;margin-top:10px;max-height:380px;overflow:auto}
+.log a{display:grid;grid-template-columns:48px 1fr auto auto;gap:8px;text-decoration:none;border-top:1px solid #2c4256;padding:10px 0;font-size:13px;align-items:center}
+.log a:hover{text-decoration:underline}.log span:last-child{text-align:right;min-width:55px}
+details{border-top:1px solid #354f64;padding:12px 0;margin-top:10px}summary{cursor:pointer;font-weight:650}details p,.split p{font-size:14px;color:#bdd0dc;margin:8px 0}
+#reset{border:0;background:none;color:#a4ecdb;font-size:13px;padding:6px 0}
+@media(max-width:800px){#bands button{flex-basis:45%}form{grid-template-columns:repeat(3,1fr)}.log{grid-template-columns:1fr}.wide{display:none}.short{display:inline}}
+@media(max-width:580px){main{padding:12px 10px 40px}form,#aggregate{grid-template-columns:1fr 1fr}#bands button{flex:1 1 45%;font-size:13px;padding:10px 2px}td,th{padding:12px 4px;font-size:13px}th{font-size:11px}.rank{width:21px;font-size:11px}.split td{padding:10px}.extra{display:none}.log a{font-size:12px;gap:4px}#aggregate{gap:12px;padding:13px}nav{font-size:14px}select{font-size:16px}}
+</style>
+<main>
+<nav><a href="./">← NBA Game Index</a><a href="lead-alert.html">Lead alerts</a></nav>
+<header>
+<strong id="season">NBA • REGULAR SEASON</strong>
+<h1>Win rankings</h1>
+<p>How often did each team win, and how many wins did the odds predict?</p>
+<small id="coverage" role="status">Loading results…</small>
+</header>
+<section id="board" hidden>
+<div id="bands" aria-label="Win probability"></div>
+<form>
+<label>Pregame line<select id="phase"><option value="close">Closing</option><option value="open">Opening</option></select></label>
+<label>Venue<select id="venue"><option value="">All venues</option><option>Home</option><option>Away</option></select></label>
+<label>Entering game<select id="prior"><option value="">Any streak</option><option value="1">After a win</option><option value="2">2+ wins</option><option value="3">3+ wins</option><option value="-1">After a loss</option><option value="-2">2+ losses</option><option value="-3">3+ losses</option></select></label>
+<label>Team games<select id="period"><option value="82">Full season</option><option value="20">Last 20</option><option value="10">Last 10</option><option value="5">Last 5</option></select></label>
+<label>Rank by<select id="sort"><option value="rate">Highest win %</option><option value="low">Lowest win %</option><option value="delta">Most wins over</option><option value="under">Most wins under</option><option value="gap">Best % gap</option><option value="worst">Worst % gap</option><option value="n">Most games</option></select></label>
+<label>Minimum to rank<select id="min"><option value="5">5 games</option><option value="1">1 game</option><option value="3">3 games</option><option value="10">10 games</option><option value="15">15 games</option></select></label>
+</form>
+<div id="aggregate" aria-live="polite"></div>
+<div class="flex"><h2 id="title"></h2><button id="reset">Reset filters</button></div>
+<p class="hint">Tap a team for its games. Δ wins = actual wins minus expected wins.</p>
+<div id="results"></div>
+<details><summary>How the rankings work</summary>
+<p>The NBA Cup championship is excluded. ESPN game summaries supply DraftKings moneylines. These can differ from Polymarket US prices. Opening and closing lines are kept separate. Each game link opens the ESPN box score. Dates are Eastern.</p>
+<p>For positive odds +A, the implied probability is 100 / (A + 100). For negative odds −A, it is A / (A + 100). Each side is divided by the two probabilities’ sum to remove the sportsbook margin proportionally. Filters use unrounded values. Exact 50–50 games appear only under All games.</p>
+<p>Expected wins are the sum of each team’s probabilities. Avg odds is the mean win probability. Gap is win percentage minus that mean, in percentage points. A positive gap describes past results and does not establish a betting advantage.</p>
+<p>Streaks use consecutive finals before tipoff, even when odds are missing. Last N uses each team’s most recent finals before applying other filters. Neutral games appear only under All venues. Games missing either side of the selected line are omitted.</p>
+<p>League totals count team appearances, so All games includes both sides. The minimum only affects ranks. Equal values share rank, with larger samples shown first. Small samples can swing sharply on a single loss.</p>
+</details>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const codes="ATL BOS NOP CHI CLE DAL DEN DET GSW HOU IND LAC LAL MIA MIL MIN BKN NYK ORL PHI PHX POR SAC SAS OKC UTA WAS TOR MEM CHA".split(" ");
+const names="Hawks,Celtics,Pelicans,Bulls,Cavaliers,Mavericks,Nuggets,Pistons,Warriors,Rockets,Pacers,Clippers,Lakers,Heat,Bucks,Timberwolves,Nets,Knicks,Magic,76ers,Suns,Trail Blazers,Kings,Spurs,Thunder,Jazz,Wizards,Raptors,Grizzlies,Hornets".split(",");
+const bands=[
+ ["80%+ favorites",p=>p>=.8],["≤20% underdogs",p=>p<=.2],
+ ["All favorites",p=>p>.5],["All underdogs",p=>p<.5],
+ ["70%+ favorites",p=>p>=.7],["≤30% underdogs",p=>p<=.3],
+ ["85%+ favorites",p=>p>=.85],["≤15% underdogs",p=>p<=.15],["90%+ favorites",p=>p>=.9],["All games",()=>true]
+];
+let band=0, data, finals, expanded;
+const pct=x=>(100*x).toFixed(1)+'%';
+const signed=x=>Math.abs(x)<.005?'0.00':(x>0?'+':'−')+Math.abs(x).toFixed(2);
+const color=x=>Math.abs(x)<.005?'muted':x>0?'pos':'neg';
+const implied=x=>x<0?-x/(100-x):100/(100+x);
+const date=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',timeZone:'America/New_York'});
+function summarize(games,id){
+ const n=games.length,w=games.reduce((s,g)=>s+g.win,0),e=games.reduce((s,g)=>s+g.p,0);
+ return {id,games,n,w,e,rate:w/n,low:-w/n,delta:w-e,under:e-w,gap:(w-e)/n,worst:(e-w)/n};
+}
+function render(){
+ const phase=$('phase').value,prior=+$('prior').value,minimum=+$('min').value,sort=$('sort').value;
+ const teams=codes.map(()=>[]),runs=codes.map(()=>0);
+ let priced=0;
+ for(const [a,h,time,as,hs,id] of finals){
+  const line=data.lines[id],pair=line?.[phase];
+  if(pair)priced++;
+  for(const side of [0,1]){
+   const i=(side?h:a)-1,win=side?hs>as:as>hs;
+   const p=pair?Number((implied(pair[side])/(implied(pair[0])+implied(pair[1]))).toFixed(12)):null;
+   const venue=line?.neutral===false?(side?'Home':'Away'):'Neutral';
+   teams[i].push({id,time,p,win,prior:runs[i],venue,ml:pair?.[side],opp:codes[(side?a:h)-1],score:side?hs+'–'+as:as+'–'+hs});
+   runs[i]=win?Math.max(0,runs[i])+1:Math.min(0,runs[i])-1;
+  }
+ }
+ $('coverage').textContent='DraftKings via ESPN · '+priced+' of '+finals.length+' finals priced through '+(finals.length?date.format(new Date(finals.at(-1)[2])):'season start');
+ const rows=teams.map((games,i)=>summarize(games.slice(-Number($('period').value)).filter(g=>
+  g.p!==null && bands[band][1](g.p) && (!$('venue').value||g.venue===$('venue').value)
+  && (!prior||(prior>0?g.prior>=prior:g.prior<=prior))),i));
+ const total=summarize(rows.flatMap(r=>r.games));
+ $('aggregate').innerHTML=total.n?[
+ ['League record',total.w+'–'+(total.n-total.w)],['Win rate',pct(total.rate)],['Avg odds',pct(total.e/total.n)],['Δ wins',signed(total.delta)]
+ ].map(([label,v])=>'<div><small>'+label+'</small><b>'+v+'</b></div>').join(''):'No matching games';
+ [...$('bands').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===band));
+ const value=r=>r.n?+r[sort].toFixed(9):-Infinity;
+ rows.sort((a,b)=>value(b)-value(a)||b.n-a.n||codes[a.id].localeCompare(codes[b.id]));
+ const ranked=rows.filter(r=>r.n>=minimum),small=rows.filter(r=>r.n&&r.n<minimum);
+ $('title').textContent=bands[band][0]+' · '+ranked.length+' ranked';
+ $('results').innerHTML=(ranked.length?table(ranked,true):'<p>No teams qualify. Try a lower minimum or a broader filter.</p>')+
+ (small.length?'<h2>Below minimum · '+small.length+'</h2>'+table(small,false):'')+
+ '<p class="hint">No qualifying games · '+(rows.filter(r=>!r.n).map(r=>codes[r.id]).sort().join(', ')||'None')+'</p>';
+ function table(group,ranked){
+  let rank=1;
+  return '<table><thead><tr><th>Team</th><th>W–L</th><th>Win %</th><th>Avg odds</th><th class="extra">Exp. W</th><th>Δ wins</th><th class="extra">Gap (pp)</th></tr></thead><tbody>'+group.map((r,i)=>{
+   if(i&&value(group[i-1])!==value(r))rank=i+1;
+   const open=r.id===expanded;
+   return `<tr data-team="${r.id}" class="${open?'active':''}"><td><button aria-expanded="${open}" aria-label="${names[r.id]} games"><span class="rank">${ranked?rank:'·'}</span><span class="wide">${names[r.id]}</span><span class="short">${codes[r.id]}</span></button></td><td>${r.w}–${r.n-r.w}</td><td><b>${pct(r.rate)}</b></td><td class="muted">${pct(r.e/r.n)}</td><td class="extra">${r.e.toFixed(2)}</td><td class="${color(r.delta)}">${signed(r.delta)}</td><td class="extra ${color(100*r.gap)}">${signed(100*r.gap)}</td></tr>`+(open?detail(r):'');
+  }).join('')+'</tbody></table>';
+ }
+}
+function detail(r){
+ const splits=['Home','Away','Neutral'].map(v=>{const s=summarize(r.games.filter(g=>g.venue===v));return s.n?v+' '+s.w+'–'+(s.n-s.w):''}).filter(Boolean);
+ return `<tr class="split"><td colspan="7"><h2>${names[r.id]} · ${r.w} wins vs ${r.e.toFixed(2)} expected</h2>
+ <p>${splits.join(' · ')} · ${signed(r.gap*100)} percentage points</p>
+ <small>Team score first · ${$('phase').value==='open'?'Opening':'Closing'} moneyline and win probability</small>
+ <div class="log">${r.games.slice().reverse().map(g=>`<a href="https://www.espn.com/nba/boxscore/_/gameId/${g.id}" target="_blank" rel="noopener"><span class="muted">${date.format(new Date(g.time))}</span><span>${g.venue==='Away'?'@':g.venue==='Neutral'?'N':'vs'} ${g.opp} <b class="${g.win?'pos':'neg'}">${g.win?'W':'L'} ${g.score}</b></span><span class="muted">${g.ml>0?'+':''}${g.ml}</span><span>${pct(g.p)}</span></a>`).join('')}</div></td></tr>`;
+}
+bands.forEach(([label],i)=>{
+ const b=document.createElement('button');b.textContent=label;
+ b.onclick=()=>{band=i;expanded=null;render()};$('bands').append(b);
+});
+document.querySelector('form').onchange=()=>{expanded=null;render()};
+$('reset').onclick=()=>{document.querySelector('form').reset();expanded=null;band=0;render()};
+$('results').onclick=e=>{
+ const row=e.target.closest('[data-team]');if(!row)return;
+ const id=+row.dataset.team;expanded=expanded===id?null:id;render();
+ document.querySelector('[data-team="'+id+'"] button').focus({preventScroll:true});
+};
+(async()=>{
+ try{
+  for(const url of ['https://raw.githubusercontent.com/Delra12/nba-game-index/master/season-scores.json','season-scores.json']){
+   try{
+    const response=await fetch(url,{cache:'no-cache',signal:AbortSignal.timeout(8000)});
+    if(!response.ok)continue;
+    data=await response.json();
+    if(data?.lines)break;
+   }catch{}
+  }
+  if(!data.lines)throw Error();
+  finals=data.games.filter(r=>r[3]!=null&&r[4]!=null&&!data.lines[r[5]]?.exclude).sort((a,b)=>Date.parse(a[2])-Date.parse(b[2]));
+  $('season').textContent=data.season+'–'+String(+data.season+1).slice(-2)+' • REGULAR SEASON';
+  render();$('board').hidden=false;
+ }catch{$('coverage').textContent='Rankings unavailable. Reload to retry.'}
+})();
+</script>
+</html>
